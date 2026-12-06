@@ -1,3 +1,4 @@
+import { contract } from "./contract.mjs";
 import {
   prepare,
   check,
@@ -56,7 +57,11 @@ for (const name of ["crm", "helpdesk", "booking"]) {
   const ts = await format(r.ts, { parser: "typescript" });
   const path = r.dir + "/raw/app.ts";
   write(path, ts);
-  assert.equal(await trace(emit(path)), read(r.dir + "/trace.json"));
+  const rawDir = emit(path);
+  assert.equal(await trace(rawDir), read(r.dir + "/trace.json"));
+  const http = await contract(rawDir);
+  for (const mode of ["human", "machine", "back"])
+    assert.equal(await contract(r.dir + "/" + mode + "/out"), http);
   const raw = count(ts),
     human = count(r.code),
     machine = count(read(r.dir + "/machine/app.vibe")),
@@ -81,6 +86,7 @@ const data = {
   faults,
 };
 console.log(totals, data.machineVsTS, data.machineVsHuman);
+assert.ok(data.machineVsTS >= 35);
 write("docs/evidence/benchmark.json", JSON.stringify(data, null, 2) + "\n");
 write(
   "docs/evidence/benchmark.md",
@@ -94,7 +100,7 @@ ${[...apps, { name: "Total", ...totals }].map((x) => `| ${x.name} | ${x.raw} | $
 
 Machine saves **${data.machineVsTS}%** vs TS and **${data.machineVsHuman}%** vs human VibeLang. The spec saves **${data.appVsTS}%** vs TS.
 
-All three apps passed both EK3014 probes, machine round-trip stability, byte comparisons of JS and .d.ts, and serialized handler traces (success, role mismatch, state mismatch). Raw TS passed the same traces.
+All three apps passed both EK3014 probes, machine round-trip stability, byte comparisons of JS and .d.ts, and serialized handler traces (success, role mismatch, state mismatch). Raw TS passed the same traces. Deterministic HTTP response bodies and statuses also matched across all four builds for list, invalid create, update, transitions, conflicts, deletion and missing rows.
 
 ## Fault injection · ${faults.length}/20
 

@@ -26,7 +26,7 @@
     "check": "node bin/vibeapp.mjs check examples/*.app",
     "build": "node bin/vibeapp.mjs build examples/*.app",
     "bench": "node bin/vibeapp.mjs bench",
-    "test": "npm run check && npm run build && npm run bench && node test/browser.mjs"
+    "test": "npm run check && npm run build && node test/native.mjs && npm run bench && node test/browser.mjs"
   },
   "dependencies": {
     "@types/node": "24.10.1",
