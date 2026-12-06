@@ -93,13 +93,14 @@ function button(text,fn,cls){
  const b=el('button',text,cls)
  b.onclick=()=>act(fn);return b
 }
-function editor(row){
+async function editor(row){
  editId=row?.id
  $('dialog h3').textContent=(row?'Edit ':'New ')+view.model
  $('#fields').replaceChildren()
  $('dialog [role=alert]').textContent=''
  for(const k of view.fields){
- const type=schema.fields[k],label=el('label',cap(k)),input=el(Array.isArray(type)?'select':'input','')
+ const ref=schema.refs?.[k]
+ const type=ref?(await request(routes.find(r=>r.model===ref[0]&&r.kind==='list'))).map(x=>x[ref[1]]):schema.fields[k],label=el('label',cap(k)),input=el(Array.isArray(type)?'select':'input','')
  input.name=k;input.required=true
  if(Array.isArray(type))for(const t of type)input.add(new Option(t,t))
  else if(type==='number'){input.type='number';input.step='any'}
@@ -119,7 +120,7 @@ form.onsubmit=e=>{
  })
 }
 $('#cancel').onclick=()=>dialog.close()
-$('#add').onclick=()=>editor()
+$('#add').onclick=()=>act(()=>editor())
 function card(row){
  const a=el('article',''),head=el('div','','row'),details=el('div','','details'),foot=el('footer','')
  const [first,...rest]=view.columns.filter(k=>k!=='status')
