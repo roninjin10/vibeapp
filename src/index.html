@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Workspace</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fafbfd;color:#19243b;font:14px/1.5 system-ui,sans-serif;--accent:#5046ce}
+header{background:#172138;color:white}
+.wrap{max-width:1260px;margin:auto;padding:0 42px}
+header .wrap,.row,nav,.tools,footer,.heading{display:flex;align-items:center;gap:12px}
+header .wrap{height:70px}
+svg{color:#b8b4ff}
+strong{font-size:18px;letter-spacing:-.5px}
+header span{margin-left:auto;color:#ced6e9;font-size:13px}
+header b,.icon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#d6d4ff;color:#413696;font-size:13px}
+nav{margin-left:32px;gap:6px}
+button,input,select{font:inherit;border:1px solid #dce1eb;background:white;border-radius:8px;color:inherit;padding:9px 14px}
+button{cursor:pointer;font-weight:550;white-space:nowrap}
+button:hover{filter:brightness(.95)}
+button:focus-visible,input:focus,select:focus{outline:2px solid var(--accent)}
+nav button{border:none;color:#c6cfe4;background:none}
+nav .active{color:white;background:#ffffff1c}
+.heading{justify-content:space-between;margin:38px 0 24px}
+h1{font-size:32px;line-height:1.25;letter-spacing:-1.25px;margin:0 0 6px}
+p{margin:0;color:#64718a}
+.primary{background:var(--accent);color:white;border:0;padding:11px 18px;box-shadow:0 2px 4px #20234d20}
+.tools{margin-bottom:23px;flex-wrap:wrap}
+#search{width:270px;padding-left:36px}
+.tools label{position:relative}
+.tools svg{color:#687791;position:absolute;left:11px;top:12px}
+.tools span{margin-left:auto;color:#58657d;font-size:13px}
+#board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:18px;align-items:start;padding-bottom:36px}
+section{background:#eff2f7;border:1px solid #e8ebf2;border-radius:15px;padding:13px;min-width:0;--tone:#6761d7;--tint:#eeebff}
+section:nth-child(2){--tone:#a36000;--tint:#fff2d7}
+section:nth-child(3){--tone:#087759;--tint:#dcf6ef}
+h2{display:flex;align-items:center;gap:9px;font-size:14px;margin:3px 3px 14px}
+h2:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tone)}
+h2 small{background:#e0e5ee;border-radius:6px;padding:1px 7px;color:#56647c}
+h2 span{margin-left:auto;color:#52607a;font-weight:500;font-size:13px}
+article{padding:17px 18px 13px;background:white;border:1px solid #dfe4ed;box-shadow:0 2px 3px #212d4608;border-radius:11px;overflow-wrap:anywhere}
+article+article{margin-top:12px}
+h3{font-size:16px;letter-spacing:-.35px;margin:0;line-height:1.35}
+.icon{flex:none;border-radius:10px;color:var(--tone);background:var(--tint)}
+.details{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0;align-items:center;color:#5b6981;font-size:13px}
+.details span+span{margin-left:auto;font-weight:600;color:#22314c}
+.badge{color:var(--tone);background:var(--tint);font-size:12px;padding:3px 8px;border-radius:6px}
+footer{border-top:1px solid #edf0f6;padding-top:10px;gap:6px}
+footer button{border:0;padding:3px;color:#67738b;font-size:12px}
+footer .move{margin-left:auto;color:var(--accent)}
+dialog{border:0;border-radius:16px;padding:27px;width:min(410px,94%);color:inherit}
+dialog::backdrop{background:#0c183e66}
+dialog label{display:block;margin:15px 0}
+dialog input,dialog select{display:block;width:100%;margin-top:5px}
+[role=alert]:not(:empty){padding:10px;background:#ffedea;color:#982314;margin-bottom:14px}
+@media(max-width:700px){.wrap{padding:0 16px}header span,header b,.tools span{display:none}nav{margin-left:auto}nav button{padding:7px}h1{font-size:24px}.heading{margin-top:22px}#search{width:100%}.tools label{flex:1;min-width:135px}}
+</style>
+<header><div class="wrap">
+<svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor"><path d="M1 4h8l8 17-4 8zm13 0h8l-4 9zm11 0h6L20 29h-5z"/></svg>
+<strong id="brand"></strong><nav></nav><span>Studio workspace</span><b>ST</b></div></header>
+<main class="wrap">
+<div class="heading"><div><h1></h1><p></p></div><button id="add" class="primary"></button></div>
+<div class="tools"><label><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg><input id="search" type="search" aria-label="Search"></label><select id="filter" aria-label="Status"></select><span id="count"></span></div>
+<div role="alert"></div><div id="board"></div></main>
+<dialog><form><h3></h3><div id="fields"></div><div role="alert"></div><div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog>
+<script type="module">
+const {app,views,routes,schemas}=/*CONFIG*/null;
+const $=q=>document.querySelector(q)
+const el=(tag,text,cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x}
+const cap=s=>s[0].toUpperCase()+s.slice(1)
+const token=location.hash.slice(1)||sessionStorage.getItem('session')
+sessionStorage.setItem('session',token);history.replaceState(null,'','/')
+const search=$('#search'),filter=$('#filter'),dialog=$('dialog'),form=$('form')
+let view,schema,rows=[],editId
+document.title=app.title;$('#brand').textContent=app.name
+document.body.style.setProperty('--accent',({Booking:'#08725d',Helpdesk:'#2161bd'})[app.name]||'#5148ca')
+const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
+const total=a=>money(a.reduce((sum,x)=>sum+x.amount,0))
+const route=kind=>routes.find(r=>r.model===view.model&&r.kind===kind)
+async function request(r,id,body){
+ const res=await fetch('/api'+r.path.replace(':id',id),{method:r.method,headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify(body)})
+ const data=await res.json()
+ if(!res.ok)throw Error(data.message)
+ return data
+}
+async function act(fn){
+ const error=$(dialog.open?'dialog [role=alert]':'main [role=alert]')
+ error.textContent=''
+ try{await fn()}catch(e){error.textContent=e.message}
+}
+function button(text,fn,cls){
+ const b=el('button',text,cls)
+ b.onclick=()=>act(fn);return b
+}
+function editor(row){
+ editId=row?.id
+ $('dialog h3').textContent=(row?'Edit ':'New ')+view.model
+ $('#fields').replaceChildren()
+ $('dialog [role=alert]').textContent=''
+ for(const k of view.fields){
+ const type=schema.fields[k],label=el('label',cap(k)),input=el(Array.isArray(type)?'select':'input','')
+ input.name=k;input.required=true
+ if(Array.isArray(type))for(const t of type)input.add(new Option(t,t))
+ else if(type==='number'){input.type='number';input.step='any'}
+ else if(k==='date')input.type='date'
+ if(row)input.value=row[k]
+ label.append(input);$('#fields').append(label)
+ }
+ dialog.showModal()
+}
+form.onsubmit=e=>{
+ e.preventDefault()
+ act(async()=>{
+ const body=Object.fromEntries(new FormData(form))
+ for(const k of view.fields)if(schema.fields[k]==='number')body[k]=Number(body[k])
+ await request(route(editId?'edit':'create'),editId,body)
+ dialog.close();await refresh()
+ })
+}
+$('#cancel').onclick=()=>dialog.close()
+$('#add').onclick=()=>editor()
+function card(row){
+ const a=el('article',''),head=el('div','','row'),details=el('div','','details'),foot=el('footer','')
+ const [first,...rest]=view.columns.filter(k=>k!=='status')
+ const title=String(row[first]??row.id)
+ head.append(el('b',title.slice(0,2).toUpperCase(),'icon'),el('h3',title))
+ for(const k of rest){
+ const node=el('span',k==='amount'?money(row[k]):row[k],Array.isArray(schema.fields[k])?'badge':'')
+ node.title=cap(k);details.append(node)
+ }
+ foot.append(button('Edit',()=>editor(row)),button('Delete',async()=>{if(confirm('Delete this record?')){await request(route('remove'),row.id);await refresh()}}))
+ const move=routes.find(r=>view.actions.includes(r.name)&&r.from===row.status)
+ if(move)foot.append(button(move.to+' →',async()=>{await request(move,row.id);await refresh()},'move'))
+ else if(row.status){const tag=el('span',row.status,'badge');tag.style.marginLeft='auto';foot.append(tag)}
+ a.append(head,details,foot);return a
+}
+function draw(){
+ const selected=rows.filter(r=>(!filter.value||filter.value===r.status)&&view.columns.some(k=>String(r[k]).toLowerCase().includes(search.value.toLowerCase())))
+ $('#count').textContent=selected.length+' of '+rows.length+' '+view.name.toLowerCase()
+ $('#board').replaceChildren()
+ for(const state of filter.value?[filter.value]:view.badges.length?view.badges:['']){
+ const items=selected.filter(r=>!state||state===r.status),col=el('section',''),title=el('h2',state||view.name)
+ title.append(el('small',items.length))
+ if(schema.fields.amount)title.append(el('span',total(items)))
+ col.append(title,...items.map(card))
+ if(!items.length)col.append(el('p','No matching records'))
+ $('#board').append(col)
+ }
+}
+async function refresh(){
+ const current=view,data=await request(route('list'))
+ if(view!==current)return
+ rows=data
+ $('p').textContent=rows.length+' '+view.name.toLowerCase()+(schema.fields.amount?'  ·  '+total(rows)+' total value':view.badges.length?'  ·  '+rows.filter(r=>r.status===view.badges[0]).length+' '+view.badges[0].toLowerCase():'')
+ draw()
+}
+async function show(v){
+ view=v;schema=schemas.find(s=>s.name===v.model)
+ for(const b of $('nav').children)b.className=b.textContent===v.name?'active':''
+ $('h1').textContent=v===views[0]?app.title:v.name
+ $('#add').textContent='+ New '+v.model.toLowerCase()
+ search.placeholder='Search '+v.name.toLowerCase();search.value=''
+ filter.replaceChildren(new Option('All statuses',''),...v.badges.map(s=>new Option(s,s)))
+ filter.hidden=!v.badges.length
+ rows=[];draw();await refresh()
+}
+for(const v of views)$('nav').append(button(v.name,()=>show(v)))
+search.oninput=filter.onchange=draw
+act(()=>show(views[0]))
+</script>
+</html>

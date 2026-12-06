@@ -18,7 +18,7 @@ export function config(m) {
 }
 function html(m) {
   return read(new URL("./index.html", import.meta.url)).replace(
-    "/*CONFIG*/",
+    "/*CONFIG*/null",
     () => JSON.stringify(config(m)).replaceAll("<", "\\u003c"),
   );
 }
