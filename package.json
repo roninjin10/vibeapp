@@ -1,0 +1,20 @@
+{
+  "name": "vibeapp",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Compile a constrained app spec to VibeLang, SQLite and an interactive browser UI",
+  "repository": "github:roninjin10/vibeapp",
+  "license": "MIT",
+  "engines": {"node": ">=24.11"},
+  "bin": {"vibeapp": "bin/vibeapp.mjs"},
+  "exports": {"./lower": "./src/lower.mjs"},
+  "files": ["src", "bin", "examples", "test", "SKILL.md", "docs/language.md"],
+  "scripts": {
+    "check": "node bin/vibeapp.mjs check examples/*.app",
+    "build": "node bin/vibeapp.mjs build examples/*.app",
+    "bench": "node bin/vibeapp.mjs bench",
+    "test": "npm run check && npm run build && npm run bench && node test/browser.mjs"
+  },
+  "dependencies": {"effect":"4.2.0","vibelang":"0.0.16","vibelang-runtime":"0.0.16","gpt-tokenizer":"3.4.0"},
+  "devDependencies": {"playwright":"1.56.1","prettier":"3.6.2"}
+}
