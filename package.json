@@ -26,17 +26,17 @@
     "check": "node bin/vibeapp.mjs check examples/*.app",
     "build": "node bin/vibeapp.mjs build examples/*.app",
     "bench": "node bin/vibeapp.mjs bench",
-    "test": "npm run check && npm run build && node test/native.mjs && npm run bench && node test/browser.mjs"
+    "test": "npm run check && npm run build && node test/language.mjs && node test/native.mjs && npm run bench && node test/browser.mjs"
   },
   "dependencies": {
     "@types/node": "24.10.1",
     "effect": "4.2.0",
     "gpt-tokenizer": "3.4.0",
+    "prettier": "3.6.2",
     "vibelang": "0.0.16",
     "vibelang-runtime": "0.0.16"
   },
   "devDependencies": {
-    "playwright": "1.56.1",
-    "prettier": "3.6.2"
+    "playwright": "1.56.1"
   }
 }

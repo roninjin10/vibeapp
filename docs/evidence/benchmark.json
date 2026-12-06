@@ -1,4 +1,15 @@
 {
+  "shared": {
+    "server": 2102,
+    "browser": 2909,
+    "validator": 164
+  },
+  "fullStack": {
+    "raw": 13025,
+    "human": 11124,
+    "machine": 10126,
+    "app": 7455
+  },
   "encoding": "o200k_base",
   "apps": [
     {
@@ -7,7 +18,7 @@
       "human": 1991,
       "machine": 1651,
       "app": 770,
-      "checkMs": 487.68
+      "checkMs": 394.33
     },
     {
       "name": "helpdesk",
@@ -15,7 +26,7 @@
       "human": 1978,
       "machine": 1652,
       "app": 748,
-      "checkMs": 447.82
+      "checkMs": 406.74
     },
     {
       "name": "booking",
@@ -23,7 +34,7 @@
       "human": 1980,
       "machine": 1648,
       "app": 762,
-      "checkMs": 464.05
+      "checkMs": 369.2
     }
   ],
   "totals": {
@@ -43,7 +54,7 @@
       "column": 36,
       "code": "VA1001",
       "message": "Declare requires role, or public with optional auth",
-      "ms": 3
+      "ms": 2.32
     },
     {
       "name": "Public on required app",
@@ -52,7 +63,7 @@
       "column": 43,
       "code": "VA1001",
       "message": "Declare requires role, or public with optional auth",
-      "ms": 3.95
+      "ms": 3.23
     },
     {
       "name": "Invented role",
@@ -61,7 +72,7 @@
       "column": 53,
       "code": "VA1002",
       "message": "Use a declared role",
-      "ms": 3.3
+      "ms": 2.26
     },
     {
       "name": "Wrong path parameter",
@@ -70,7 +81,7 @@
       "column": 15,
       "code": "VA1003",
       "message": "Match the route to the operation",
-      "ms": 3.43
+      "ms": 2.3
     },
     {
       "name": "Unvalidated body",
@@ -79,7 +90,7 @@
       "column": 62,
       "code": "VA1003",
       "message": "Expected (body: DealInput)",
-      "ms": 3.22
+      "ms": 2.06
     },
     {
       "name": "Cross-model id",
@@ -88,7 +99,7 @@
       "column": 68,
       "code": "VA1003",
       "message": "Expected (id: DealId)",
-      "ms": 3.2
+      "ms": 2.31
     },
     {
       "name": "Unknown output",
@@ -97,7 +108,7 @@
       "column": 65,
       "code": "VA1004",
       "message": "Declare this model first",
-      "ms": 3.15
+      "ms": 2.43
     },
     {
       "name": "Invented column",
@@ -106,7 +117,7 @@
       "column": 46,
       "code": "VA1004",
       "message": "Unknown field revenue",
-      "ms": 3.06
+      "ms": 2.52
     },
     {
       "name": "Skipped state",
@@ -115,7 +126,7 @@
       "column": 164,
       "code": "VA1005",
       "message": "Use an adjacent declared edge",
-      "ms": 2.67
+      "ms": 2.47
     },
     {
       "name": "Non-exhaustive UI",
@@ -124,7 +135,7 @@
       "column": 148,
       "code": "VA1005",
       "message": "Cover every status in declared order",
-      "ms": 10.02
+      "ms": 9
     },
     {
       "name": "Duplicate route",
@@ -133,7 +144,7 @@
       "column": 15,
       "code": "VA1006",
       "message": "Give routes unique names and method/path pairs",
-      "ms": 1.86
+      "ms": 1.36
     },
     {
       "name": "Missing error",
@@ -142,7 +153,7 @@
       "column": 117,
       "code": "VA1007",
       "message": "Expected ! Invalid @ 400 | Denied @ 403 | Conflict @ 409",
-      "ms": 1.61
+      "ms": 0.79
     },
     {
       "name": "Wrong HTTP status",
@@ -151,7 +162,7 @@
       "column": 101,
       "code": "VA1007",
       "message": "Expected ! Invalid @ 400 | Denied @ 403",
-      "ms": 1.72
+      "ms": 0.79
     },
     {
       "name": "Interpolated SQL",
@@ -160,7 +171,7 @@
       "column": 15,
       "code": "VA1008",
       "message": "Use typed operations and explicit configuration",
-      "ms": 1.91
+      "ms": 0.94
     },
     {
       "name": "Ambient secret",
@@ -169,7 +180,7 @@
       "column": 16,
       "code": "VA1008",
       "message": "Use typed operations and explicit configuration",
-      "ms": 3.45
+      "ms": 2.74
     },
     {
       "name": "Wrong HTTP verb",
@@ -178,7 +189,7 @@
       "column": 136,
       "code": "VA1008",
       "message": "Use GET list, POST create, PUT edit, DELETE remove or PATCH move",
-      "ms": 3.25
+      "ms": 2.55
     },
     {
       "name": "Silent throw",
@@ -187,7 +198,7 @@
       "column": 27,
       "code": "EK0401",
       "message": "A 'throw' is not allowed outside effect code: synchronous VibeLang code never throws. Make the function 'effect' (its 'throw' becomes 'Effect.fail'), or keep JavaScript's throw in a 'module' block with '@throws' on the function.",
-      "ms": 548.75
+      "ms": 382.75
     },
     {
       "name": "Discarded Effect",
@@ -196,7 +207,7 @@
       "column": 76,
       "code": "EK4801",
       "message": "ping() is an Effect value, and this statement discards it without running it.",
-      "ms": 479.61
+      "ms": 408.02
     },
     {
       "name": "Invalid property",
@@ -205,7 +216,7 @@
       "column": 43,
       "code": "TS2339",
       "message": "Property 'revenue' does not exist on type 'Deal'.",
-      "ms": 484.42
+      "ms": 396.62
     },
     {
       "name": "Wrong scalar",
@@ -214,7 +225,7 @@
       "column": 14,
       "code": "TS2322",
       "message": "Type 'string' is not assignable to type 'number'.",
-      "ms": 535.39
+      "ms": 407.94
     }
   ]
 }

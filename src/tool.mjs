@@ -2,7 +2,9 @@ import { compile } from "./lower.mjs";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve, basename, dirname } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { Effect } from "effect";
 export const read = (p) => readFileSync(p, "utf8");
@@ -10,9 +12,11 @@ export function write(p, s) {
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, s);
 }
-const exe = fileURLToPath(
-  new URL("../node_modules/.bin/vibe", import.meta.url),
-);
+const exe =
+  createRequire(import.meta.url)
+    .resolve.paths("vibelang")
+    .map((root) => resolve(root, ".bin/vibe"))
+    .find((p) => existsSync(p)) ?? "vibe";
 function vibe(args, fail = false) {
   const r = spawnSync(exe, args, { encoding: "utf8" });
   if (r.error) throw r.error;

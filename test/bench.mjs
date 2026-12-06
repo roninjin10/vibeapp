@@ -76,7 +76,23 @@ const totals = Object.fromEntries(
   ]),
 );
 const savings = (a, b) => round(100 * (1 - totals[a] / totals[b]));
+const shared = {
+  server: count(read("src/server.mjs")),
+  browser: count(read("src/index.html")),
+  validator: count(
+    read("src/lower.mjs")
+      .split("export function validate")
+      .at(-1)
+      .replace(/^/, "export function validate"),
+  ),
+};
+const sharedTokens = Object.values(shared).reduce((sum, n) => sum + n, 0);
+const fullStack = Object.fromEntries(
+  Object.entries(totals).map(([k, n]) => [k, n + sharedTokens]),
+);
 const data = {
+  shared,
+  fullStack,
   encoding: "o200k_base",
   apps,
   totals,
@@ -99,6 +115,10 @@ Exact o200k_base counts for the app-specific source. The TypeScript baseline is 
 ${[...apps, { name: "Total", ...totals }].map((x) => `| ${x.name} | ${x.raw} | ${x.human} | ${x.machine} | ${x.app} | ${x.checkMs ?? ""} |`).join("\n")}
 
 Machine saves **${data.machineVsTS}%** vs TS and **${data.machineVsHuman}%** vs human VibeLang. The spec saves **${data.appVsTS}%** vs TS.
+
+### Including shared runtime source
+
+Count the shared HTTP and SQLite adapter (${shared.server}), HTML and browser logic (${shared.browser}), and request validator (${shared.validator}) once across this repository. With these ${sharedTokens} shared tokens the totals become **${fullStack.raw} TS**, **${fullStack.human} human**, **${fullStack.machine} machine**, **${fullStack.app} spec**. Machine saves ${round(100 * (1 - fullStack.machine / fullStack.raw))}% on this basis. Compiler tooling, dependencies and tests are outside both counts. This measures the same app with a shared runtime, without estimating the cost of an unrelated framework stack.
 
 All three apps passed both EK3014 probes, machine round-trip stability, byte comparisons of JS and .d.ts, and serialized handler traces (success, role mismatch, state mismatch). Raw TS passed the same traces. Deterministic HTTP response bodies and statuses also matched across all four builds for list, invalid create, update, transitions, conflicts, deletion and missing rows.
 
