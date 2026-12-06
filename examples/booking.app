@@ -1,7 +1,7 @@
 app Booking { title "Room reservations"; auth required; roles [host, viewer] }
 auth Preview { tenant studio; role "host" }
 
-model Slot { id: brand string; room: string; date: string; time: choice [Morning, Afternoon, Evening]; status: states [Pending -> Confirmed -> Cancelled] }
+model Slot { id: brand string; room: ref Room.name; date: string; time: choice [Morning, Afternoon, Evening]; status: states [Pending -> Confirmed -> Cancelled] }
 endpoint GET "/slots" as listSlots requires role "host" () -> Slot[] ! Invalid @ 400 | Denied @ 403 { list }
 endpoint POST "/slots" as createSlot requires role "host" (body: SlotInput) -> Slot ! Invalid @ 400 | Denied @ 403 | Conflict @ 409 { create }
 endpoint PUT "/slots/:id" as editSlot requires role "host" (id: SlotId, body: SlotInput) -> Slot ! Invalid @ 400 | Denied @ 403 | Missing @ 404 | Conflict @ 409 { edit }

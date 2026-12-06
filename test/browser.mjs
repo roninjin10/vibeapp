@@ -19,7 +19,7 @@ try {
       ["Webhook retries", "High", "Due"],
       "Webhook delivery delayed",
     ],
-    ["booking", ["Willow", "2027-02-10", "Morning"], "Willow Suite"],
+    ["booking", ["Cedar", "2027-02-10", "Morning"], "Birch"],
   ]) {
     const app = await import(resolve(".vibeapp", name, "human/out/app.js"));
     const { views, routes } = config(app),
@@ -92,30 +92,36 @@ try {
         else await f.fill(input[i]);
       }
       await click("Save");
-      const card = (text) => page.locator("article").filter({ hasText: text });
+      const card = (text) =>
+        page
+          .locator("article")
+          .filter({ hasText: text })
+          .filter({ hasText: name === "booking" ? input[1] : text });
       await card(input[0]).getByText("Edit").click();
-      await page.locator('[name="' + view.fields[0] + '"]').fill(updated);
+      const firstField = page.locator('[name="' + view.fields[0] + '"]');
+      if (name === "booking") await firstField.selectOption(updated);
+      else await firstField.fill(updated);
       await click("Save");
       await card(updated)
         .getByText(view.badges[1] + " →")
         .click();
-      const moved = page
-        .locator("section")
-        .filter({ hasText: view.badges[1] })
-        .locator("article")
-        .filter({ hasText: updated });
+      const moved = card(updated);
       await page
         .locator("section")
         .nth(1)
-        .getByText(updated, { exact: true })
+        .locator("article")
+        .filter({ hasText: name === "booking" ? input[1] : updated })
         .waitFor();
       await page.reload();
       await page
         .locator("section")
         .nth(1)
-        .getByText(updated, { exact: true })
+        .locator("article")
+        .filter({ hasText: name === "booking" ? input[1] : updated })
         .waitFor();
-      await page.locator("#search").fill(updated);
+      await page
+        .locator("#search")
+        .fill(name === "booking" ? input[1] : updated);
       assert.equal(await page.locator("article").count(), 1);
       await page.locator("#search").fill("");
       await page.selectOption("#filter", view.badges[1]);
@@ -130,8 +136,13 @@ try {
       await click(view.name);
       await moved.waitFor();
       const duplicate = { room: updated, date: input[1], time: input[2] };
-      if (name === "booking")
+      if (name === "booking") {
         assert.equal((await api(path, "POST", duplicate)).status, 409);
+        assert.equal(
+          (await api(path, "POST", { ...duplicate, room: "Imaginary" })).status,
+          400,
+        );
+      }
       await card(updated)
         .getByText(view.badges[2] + " →")
         .click();
@@ -161,7 +172,11 @@ try {
         await api(path, "GET", undefined, server.url.split("#")[1])
       ).json();
       assert.equal(
-        rows.filter((x) => x[view.fields[0]] === updated).length,
+        rows.filter(
+          (x) =>
+            x[view.fields[0]] === updated &&
+            (name !== "booking" || x.date === input[1]),
+        ).length,
         name === "booking" ? 1 : 0,
       );
       assert.deepEqual(errors, []);

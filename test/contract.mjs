@@ -33,6 +33,10 @@ export async function contract(dir) {
         assert.equal((await call(route))[1].status, route.to);
         assert.equal((await call(route))[0], 409);
       }
+      if (view.model === "Room") {
+        assert.equal((await call(find("remove")))[0], 400);
+        continue;
+      }
       assert.equal((await call(find("remove")))[0], 200);
       assert.equal((await call(find("remove")))[0], 404);
     }

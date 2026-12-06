@@ -31,34 +31,47 @@ function quote(k) {
   return '"' + k + '"';
 }
 function storage(db, m) {
-  const tables = new Map();
-  db.exec("BEGIN IMMEDIATE");
+  const tables = new Map(),
+    initialize = [];
+  db.exec(
+    "PRAGMA foreign_keys=ON; BEGIN IMMEDIATE; PRAGMA defer_foreign_keys=ON",
+  );
   db.exec("CREATE TABLE IF NOT EXISTS _initialized (name TEXT PRIMARY KEY)");
   for (const schema of values(m, "schema")) {
     const { name, fields, states, keys } = schema,
       table = quote(name),
       cols = Object.keys(fields);
     const view = values(m, "view").find((v) => v.model === name);
+    const constraints = Object.entries(schema.refs || {})
+      .map(
+        ([key, [target, field]]) =>
+          `, FOREIGN KEY(tenant,${quote(key)}) REFERENCES ${quote(target)}(tenant,${quote(field)})`,
+      )
+      .join("");
     db.exec(
-      `CREATE TABLE IF NOT EXISTS ${table} (tenant TEXT NOT NULL, ${cols.map((k) => quote(k) + (fields[k] === "number" ? " REAL" : " TEXT") + " NOT NULL").join(",")}, PRIMARY KEY(tenant,id)) STRICT`,
+      `CREATE TABLE IF NOT EXISTS ${table} (tenant TEXT NOT NULL, ${cols.map((k) => quote(k) + (fields[k] === "number" ? " REAL" : " TEXT") + " NOT NULL").join(",")}, PRIMARY KEY(tenant,id)${constraints}) STRICT`,
     );
     if (view.distinct.length)
       db.exec(
         `CREATE UNIQUE INDEX IF NOT EXISTS ${quote("unique_" + name)} ON ${table}(tenant,${view.distinct.map(quote)})${states.includes("Cancelled") ? " WHERE status <> 'Cancelled'" : ""}`,
       );
-    const insert = db.prepare(
-      `INSERT INTO ${table}(tenant,${cols.map(quote)}) VALUES (?,${cols.map(() => "?")})`,
-    );
-    const add = (tenant, row) => insert.run(tenant, ...cols.map((k) => row[k]));
-    if (
-      db.prepare("INSERT OR IGNORE INTO _initialized VALUES (?)").run(name)
-        .changes
-    ) {
-      let n = 0;
-      for (const seed of values(m, "seed").filter((s) => s.model === name))
-        for (const row of seed.rows)
-          add(m.identity.tenant, { ...row, id: "seed-" + ++n });
-    }
+    const insert = () =>
+      db.prepare(
+        `INSERT INTO ${table}(tenant,${cols.map(quote)}) VALUES (?,${cols.map(() => "?")})`,
+      );
+    const add = (tenant, row) =>
+      insert().run(tenant, ...cols.map((k) => row[k]));
+    initialize.push(() => {
+      if (
+        db.prepare("INSERT OR IGNORE INTO _initialized VALUES (?)").run(name)
+          .changes
+      ) {
+        let n = 0;
+        for (const seed of values(m, "seed").filter((s) => s.model === name))
+          for (const row of seed.rows)
+            add(m.identity.tenant, { ...row, id: "seed-" + ++n });
+      }
+    });
     const select = `SELECT ${cols.map(quote)} FROM ${table} WHERE tenant=?`;
     const one = db.prepare(select + " AND id=?");
     tables.set(name, {
@@ -98,6 +111,7 @@ function storage(db, m) {
       },
     });
   }
+  for (const seed of initialize) seed();
   db.exec("COMMIT");
   return tables;
 }
@@ -168,11 +182,14 @@ export async function start(m, file, port = 0) {
       try {
         const row = id && table.one.get(tenant, id);
         const run = () => {
-          if (id && !row)
-            return Effect.fail(new m.Missing({ message: "Record not found" }));
           return Effect.try({
             try: () => table.run(r, tenant, id, body, row),
             catch: (e) => {
+              if (e.errcode === 787)
+                return new m.Invalid({
+                  message:
+                    "Choose an existing record or remove linked records first.",
+                });
               if (e.errcode === 2067)
                 return new m.Conflict({
                   message: "Already reserved. Choose another time or value.",
