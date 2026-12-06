@@ -37,7 +37,7 @@
     "from": "body: DealInput",
     "to": "body: any",
     "code": "VA1003",
-    "column": 16
+    "column": 62
   },
   {
     "name": "Cross-model id",
@@ -45,7 +45,7 @@
     "from": "id: DealId",
     "to": "id: ContactId",
     "code": "VA1003",
-    "column": 18
+    "column": 68
   },
   {
     "name": "Unknown output",

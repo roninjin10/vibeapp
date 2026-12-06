@@ -56,6 +56,7 @@ export function compile({ source, fileName }) {
       message: msg,
     });
   };
+  const sourceLines = new Map();
   const code = lines.map((line, i) => {
     const s = line.trim(),
       bad = (n, msg, w, at) => fail(i, n, msg, w, at);
@@ -106,6 +107,7 @@ export function compile({ source, fileName }) {
     }
     if (!depth && !block && (m = /^model ([A-Z]\w*) \{ (.+) \}$/.exec(s))) {
       const [, name, body] = m,
+        refs = {},
         fields = {},
         types = [],
         states = [],
@@ -142,6 +144,9 @@ export function compile({ source, fileName }) {
           states.push(...type.slice(8, -1).split(" -> "));
           if (!unique(states)) bad(5, "Use distinct states", part);
           type = states.map((x) => json(x)).join(" | ");
+        } else if (/^ref [A-Z]\w*\.[a-z]\w*$/.test(type) && key !== "status") {
+          refs[key] = type.slice(4).split(".");
+          type = "string";
         } else if (/^choice \[\w+(, *\w+)+\]$/.test(type)) {
           fields[key] = names(type.slice(8, -1));
           type = fields[key].map((x) => json(x)).join(" | ");
@@ -155,8 +160,15 @@ export function compile({ source, fileName }) {
       }
       if (!fields.id || !keys.length)
         bad(4, "Supply a branded id and editable fields", name);
-      const meta = { name, fields, states, keys };
+      const meta = {
+        name,
+        fields,
+        states,
+        keys,
+        ...(Object.keys(refs).length ? { refs } : {}),
+      };
       models.set(name, meta);
+      sourceLines.set(name, i);
       const tail = `export type ${name} = { ${types.join("; ")} }; export type ${name}Input = Omit<${name}, "id" | "status">; export const schema${name} = ${json(meta)}`;
       return emit(
         `export brand ${name}Id = string; ${tail}`,
@@ -224,14 +236,11 @@ export function compile({ source, fileName }) {
         .join(", ");
       if (
         !/^\/[a-z][\w-]*(?:\/:id(?:\/[a-z][\w-]*)?)?$/.test(path) ||
-        id !== path.includes("/:id") ||
-        params !== expected
+        id !== path.includes("/:id")
       )
-        bad(
-          3,
-          `Use ${id ? "/:id" : "a collection path"} with (${expected})`,
-          path,
-        );
+        bad(3, "Match the route to the operation", path);
+      else if (params !== expected)
+        bad(3, "Expected (" + expected + ")", params || "(", s.indexOf("("));
       if (
         kind === "move" &&
         (op !== "move " + from + " -> " + to ||
@@ -368,7 +377,7 @@ export function compile({ source, fileName }) {
         rows.some((row) => !validate(schema, row, true))
       )
         bad(4, "Use a JSON array of complete records without ids", data);
-      seeds.push({ model, rows });
+      if (Array.isArray(rows)) seeds.push({ model, rows, i });
       return emit(
         `export const seed${i}: { model: string; rows: Omit<${model}, "id">[] } = { model: "${model}", rows: ${json(rows)} }`,
       );
@@ -396,6 +405,39 @@ export function compile({ source, fileName }) {
   });
   if (!app || !auth || !models.size || views.length !== models.size)
     fail(0, 4, "Declare app, auth and a view per model");
+  for (const [name, schema] of models) {
+    for (const [key, [target, field]] of Object.entries(schema.refs || {})) {
+      const v = views.find((v) => v.model === target);
+      if (
+        !v ||
+        v.distinct.length !== 1 ||
+        v.distinct[0] !== field ||
+        models.get(target).fields[field] !== "string" ||
+        v.badges.includes("Cancelled")
+      )
+        fail(
+          sourceLines.get(name),
+          4,
+          "Reference a unique string field",
+          key + ": ref",
+        );
+    }
+  }
+  for (const seed of seeds) {
+    const schema = models.get(seed.model);
+    for (const [key, [target, field]] of Object.entries(schema?.refs || {})) {
+      for (const row of seed.rows || [])
+        if (
+          !seeds.some(
+            (s) =>
+              s.model === target &&
+              Array.isArray(s.rows) &&
+              s.rows.some((x) => x?.[field] === row?.[key]),
+          )
+        )
+          fail(seed.i, 4, "Missing seed reference", json(row?.[key]));
+    }
+  }
   code.forEach((v, i) => {
     const add = (a, b, length) =>
       segments.push({
@@ -405,14 +447,19 @@ export function compile({ source, fileName }) {
     if (v === lines[i] && v.length) add(0, 0, v.length);
     else
       for (const m of lines[i].matchAll(/"[^"]*"|\b\w+\b/g)) {
-        const j = v.indexOf(m[0]);
-        if (
-          j >= 0 &&
-          !segments.some(
-            (x) => x.lowered.line === i + 1 && x.lowered.column === j + 1,
-          )
-        )
-          add(m.index, j, m[0].length);
+        for (const token of v.matchAll(/"[^"]*"|\b\w+\b/g)) {
+          if (
+            token[0] === m[0] &&
+            !segments.some(
+              (x) =>
+                x.lowered.line === i + 1 &&
+                x.lowered.column === token.index + 1,
+            )
+          ) {
+            add(m.index, token.index, m[0].length);
+            break;
+          }
+        }
       }
   });
   return {
