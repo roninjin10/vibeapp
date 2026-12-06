@@ -1,0 +1,162 @@
+[
+  {
+    "name": "Forgotten auth",
+    "line": 5,
+    "from": "requires role \"seller\" ",
+    "to": "",
+    "code": "VA1001",
+    "column": 36
+  },
+  {
+    "name": "Public on required app",
+    "line": 5,
+    "from": "requires role \"seller\"",
+    "to": "public",
+    "code": "VA1001",
+    "column": 43
+  },
+  {
+    "name": "Invented role",
+    "line": 6,
+    "from": "\"seller\"",
+    "to": "\"admin\"",
+    "code": "VA1002",
+    "column": 53
+  },
+  {
+    "name": "Wrong path parameter",
+    "line": 7,
+    "from": ":id",
+    "to": ":record",
+    "code": "VA1003",
+    "column": 15
+  },
+  {
+    "name": "Unvalidated body",
+    "line": 6,
+    "from": "body: DealInput",
+    "to": "body: any",
+    "code": "VA1003",
+    "column": 16
+  },
+  {
+    "name": "Cross-model id",
+    "line": 8,
+    "from": "id: DealId",
+    "to": "id: ContactId",
+    "code": "VA1003",
+    "column": 18
+  },
+  {
+    "name": "Unknown output",
+    "line": 5,
+    "from": "Deal[]",
+    "to": "Lead[]",
+    "code": "VA1004",
+    "column": 65
+  },
+  {
+    "name": "Invented column",
+    "line": 11,
+    "from": "owner, amount",
+    "to": "revenue, amount",
+    "code": "VA1004",
+    "column": 46
+  },
+  {
+    "name": "Skipped state",
+    "line": 9,
+    "from": "Lead -> Qualified",
+    "to": "Lead -> Won",
+    "code": "VA1005",
+    "column": 164
+  },
+  {
+    "name": "Non-exhaustive UI",
+    "line": 11,
+    "from": "Lead, Qualified, Won",
+    "to": "Lead, Won",
+    "code": "VA1005",
+    "column": 148
+  },
+  {
+    "name": "Duplicate route",
+    "line": 15,
+    "from": "/contacts",
+    "to": "/deals",
+    "code": "VA1006",
+    "column": 15
+  },
+  {
+    "name": "Missing error",
+    "line": 6,
+    "from": " | Conflict @ 409",
+    "to": "",
+    "code": "VA1007",
+    "column": 117
+  },
+  {
+    "name": "Wrong HTTP status",
+    "line": 5,
+    "from": "403",
+    "to": "401",
+    "code": "VA1007",
+    "column": 101
+  },
+  {
+    "name": "Interpolated SQL",
+    "line": 21,
+    "from": "",
+    "to": "const query = sql`SELECT * FROM deals WHERE id = ${id}`",
+    "code": "VA1008",
+    "column": 15
+  },
+  {
+    "name": "Ambient secret",
+    "line": 21,
+    "from": "",
+    "to": "const secret = process.env.KEY",
+    "code": "VA1008",
+    "column": 16
+  },
+  {
+    "name": "Wrong HTTP verb",
+    "line": 6,
+    "from": "POST",
+    "to": "GET",
+    "code": "VA1008",
+    "column": 136
+  },
+  {
+    "name": "Silent throw",
+    "line": 21,
+    "from": "",
+    "to": "export function crash() { throw new Error(\"oops\") }",
+    "code": "EK0401",
+    "column": 27
+  },
+  {
+    "name": "Discarded Effect",
+    "line": 21,
+    "from": "",
+    "to": "export effect function ping() { return 1 } export effect function lost() { ping() }",
+    "code": "EK4801",
+    "column": 76
+  },
+  {
+    "name": "Invalid property",
+    "line": 21,
+    "from": "",
+    "to": "export function label(x: Deal) { return x.revenue }",
+    "code": "TS2339",
+    "column": 43
+  },
+  {
+    "name": "Wrong scalar",
+    "line": 21,
+    "from": "",
+    "to": "export const amount: number = \"free\"",
+    "code": "TS2322",
+    "column": 14
+  }
+]
