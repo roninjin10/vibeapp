@@ -144,7 +144,7 @@ export function compile({ source, fileName }) {
         bad(4, "Supply a branded id and editable fields", name);
       const meta = { name, fields, states, keys };
       models.set(name, meta);
-      const tail = `export type ${name} = { ${types.join("; ")} }; export const schema${name} = ${json(meta)}`;
+      const tail = `export type ${name} = { ${types.join("; ")} }; export type ${name}Input = Omit<${name}, "id" | "status">; export const schema${name} = ${json(meta)}`;
       return emit(
         `export brand ${name}Id = string; ${tail}`,
         `export type ${name}Id = string & Brand.Brand<"${name}Id">; ${tail}`,
@@ -221,7 +221,7 @@ export function compile({ source, fileName }) {
         );
       if (
         kind === "move" &&
-        (op !== from?.replace(/^/, "move ") + " -> " + to ||
+        (op !== "move " + from + " -> " + to ||
           arrow !== "->" ||
           !schema.states.includes(from) ||
           schema.states[schema.states.indexOf(from) + 1] !== to)
@@ -267,13 +267,19 @@ export function compile({ source, fileName }) {
         guard = role ? `if (role !== "${role}") ` : "";
       const check = kind === "move" ? `if (status !== "${from}") ` : "";
       const meta = `export const route${name} = ${json(info)}; `;
-      const args = `role: string, status: string, run: () => `;
+      const request = [
+        id && "id: " + model + "Id",
+        body && "body: " + model + "Input",
+      ]
+        .filter(Boolean)
+        .join("; ");
+      const args = `input: { ${request} }, role: string, status: string, run: () => `;
       const deny = 'new Denied({ message: "Role required" })',
         conflict = 'new Conflict({ message: "Invalid transition" })';
       const effect = `Effect.Effect<${out}, ${err}>`;
       return emit(
         meta +
-          `export effect function ${name}(${args}${out}!${err}): ${out}!${err} { ${guard ? guard + "throw " + deny + "; " : ""}${check ? check + "throw " + conflict + "; " : ""}return try run() }`,
+          `export effect function ${name}(${args}(${out}!(${err}))): (${out}!(${err})) { ${guard ? guard + "throw " + deny + "; " : ""}${check ? check + "throw " + conflict + "; " : ""}return try run() }`,
         meta +
           `export function ${name}(${args}${effect}): ${effect} { return Effect.gen(function* () { ${guard ? guard + "return yield* Effect.fail(" + deny + "); " : ""}${check ? check + "return yield* Effect.fail(" + conflict + "); " : ""}return yield* run() }) }`,
       );
