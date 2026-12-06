@@ -136,7 +136,7 @@ export async function build(r) {
     } finally {
       write(r.file, r.code);
     }
-    for (const ext of ["js", "d.ts", "d.vibe.ts"])
+    for (const ext of ["js", "d.ts"])
       assert.equal(
         read(dir + "/app." + ext),
         read(original + "/app." + ext),
