@@ -10,7 +10,7 @@ Give an app builder one small target. A `.app` file declares records, permission
 
 ## Run a preview
 
-Use Node 24.11+ in a trusted checkout or an isolated development sandbox.
+Use Node 26.15.1+ or the patched Node 24 line (24.24.0+) in a trusted checkout or an isolated development sandbox.
 
 ```sh
 npm ci
