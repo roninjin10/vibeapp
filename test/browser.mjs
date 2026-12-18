@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
-const exe =
+const exe = process.env.CHROMIUM_PATH ||
   "/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell";
 const browser = await chromium.launch(
   existsSync(exe) ? { executablePath: exe } : {},
@@ -124,14 +124,21 @@ try {
         .fill(name === "booking" ? input[1] : updated);
       assert.equal(await page.locator("article").count(), 1);
       await page.locator("#search").fill("");
+      const laneTone = () =>
+        moved.evaluate((el) => getComputedStyle(el.closest("section")).getPropertyValue("--tone"));
+      const tone = await laneTone();
       await page.selectOption("#filter", view.badges[1]);
       await moved.waitFor();
+      assert.equal(await laneTone(), tone);
       await page.selectOption("#filter", "");
       await page.screenshot({
         path: "docs/evidence/" + name + ".png",
         fullPage: true,
       });
+      await page.setViewportSize({ width: 320, height: 800 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await click(views[1].name);
+      assert.equal(await page.locator("nav [aria-pressed=true]").innerText(), views[1].name);
       await page.locator("article").first().waitFor();
       await click(view.name);
       await moved.waitFor();

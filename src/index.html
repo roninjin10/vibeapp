@@ -10,7 +10,7 @@ body{margin:0;background:#fafbfd;color:#19243b;font:14px/1.5 system-ui,sans-seri
 header{background:#172138;color:white}
 .wrap{max-width:1260px;margin:auto;padding:0 42px}
 header .wrap,.row,nav,.tools,footer,.heading{display:flex;align-items:center;gap:12px}
-header .wrap{height:70px}
+header .wrap{min-height:70px;flex-wrap:wrap;padding-block:12px}
 svg{color:#b8b4ff}
 strong{font-size:18px;letter-spacing:-.5px}
 header span{margin-left:auto;color:#ced6e9;font-size:13px}
@@ -19,10 +19,16 @@ nav{margin-left:32px;gap:6px}
 button,input,select{font:inherit;border:1px solid #dce1eb;background:white;border-radius:8px;color:inherit;padding:9px 14px}
 button{cursor:pointer;font-weight:550;white-space:nowrap}
 button:hover{filter:brightness(.95)}
-button:focus-visible,input:focus,select:focus{outline:2px solid var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+ button{transition:background-color .15s,filter .15s}
+ dialog[open]{animation:appear .16s ease-out}
+ @keyframes appear{from{opacity:0;transform:translateY(6px)}}
+}
+button:focus-visible,input:focus,select:focus{outline:2px solid var(--accent);outline-offset:3px}
+nav button:focus-visible{outline-color:#b8b4ff}
 nav button{border:none;color:#c6cfe4;background:none}
-nav .active{color:white;background:#ffffff1c}
-.heading{justify-content:space-between;margin:38px 0 24px}
+nav .active{color:white;background:#ffffff1c;box-shadow:inset 0 -2px #b8b4ff}
+.heading{justify-content:space-between;margin:38px 0 24px;flex-wrap:wrap;overflow-wrap:anywhere}
 h1{font-size:32px;line-height:1.25;letter-spacing:-1.25px;margin:0 0 6px}
 p{margin:0;color:#64718a}
 .primary{background:var(--accent);color:white;border:0;padding:11px 18px;box-shadow:0 2px 4px #20234d20}
@@ -32,10 +38,10 @@ p{margin:0;color:#64718a}
 .tools svg{color:#687791;position:absolute;left:11px;top:12px}
 .tools span{margin-left:auto;color:#58657d;font-size:13px}
 #board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:18px;align-items:start;padding-bottom:36px}
-section{background:#eff2f7;border:1px solid #e8ebf2;border-radius:15px;padding:13px;min-width:0;--tone:#6761d7;--tint:#eeebff}
-section:nth-child(2){--tone:#a36000;--tint:#fff2d7}
-section:nth-child(3){--tone:#087759;--tint:#dcf6ef}
-h2{display:flex;align-items:center;gap:9px;font-size:14px;margin:3px 3px 14px}
+section{background:#eff2f7;border:1px solid #e8ebf2;border-radius:15px;padding:13px;min-width:0;--tone:#5249bf;--tint:#eeebff}
+section[data-lane="1"]{--tone:#a36000;--tint:#fff2d7}
+section[data-lane="2"]{--tone:#087759;--tint:#dcf6ef}
+h2{display:flex;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;gap:9px;font-size:14px;margin:3px 3px 14px}
 h2:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tone)}
 h2 small{background:#e0e5ee;border-radius:6px;padding:1px 7px;color:#56647c}
 h2 span{margin-left:auto;color:#52607a;font-weight:500;font-size:13px}
@@ -46,24 +52,27 @@ h3{font-size:16px;letter-spacing:-.35px;margin:0;line-height:1.35}
 .details{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0;align-items:center;color:#5b6981;font-size:13px}
 .details span+span{margin-left:auto;font-weight:600;color:#22314c}
 .badge{color:var(--tone);background:var(--tint);font-size:12px;padding:3px 8px;border-radius:6px}
-footer{border-top:1px solid #edf0f6;padding-top:10px;gap:6px}
-footer button{border:0;padding:3px;color:#67738b;font-size:12px}
+footer{border-top:1px solid #edf0f6;padding-top:10px;gap:6px;flex-wrap:wrap}
+footer button{border:0;padding:6px;color:#53617a;font-size:13px}
+footer .remove:is(:hover,:focus-visible){background:#ffedea;color:#982314}
+section>p{padding:24px 12px;border:1px dashed #bfc8da;border-radius:10px;text-align:center;color:#53617a}
+dialog .row{justify-content:flex-end;margin-top:22px}
 footer .move{margin-left:auto;color:var(--accent)}
 dialog{border:0;border-radius:16px;padding:27px;width:min(410px,94%);color:inherit}
 dialog::backdrop{background:#0c183e66}
 dialog label{display:block;margin:15px 0}
 dialog input,dialog select{display:block;width:100%;margin-top:5px}
 [role=alert]:not(:empty){padding:10px;background:#ffedea;color:#982314;margin-bottom:14px}
-@media(max-width:700px){.wrap{padding:0 16px}header span,header b,.tools span{display:none}nav{margin-left:auto}nav button{padding:7px}h1{font-size:24px}.heading{margin-top:22px}#search{width:100%}.tools label{flex:1;min-width:135px}}
+@media(max-width:700px){.wrap{padding:0 16px}header span,header b,.tools span{display:none}nav{margin:0;width:100%;flex-wrap:wrap}footer button{min-height:40px}nav button{padding:7px}h1{font-size:24px}.heading{margin-top:22px}#search{width:100%}.tools label{flex:1;min-width:135px}}
 </style>
 <header><div class="wrap">
 <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor"><path d="M1 4h8l8 17-4 8zm13 0h8l-4 9zm11 0h6L20 29h-5z"/></svg>
-<strong id="brand"></strong><nav></nav><span>Studio workspace</span><b>ST</b></div></header>
+<strong id="brand"></strong><nav aria-label="Views"></nav><span>Studio workspace</span><b>ST</b></div></header>
 <main class="wrap">
 <div class="heading"><div><h1></h1><p></p></div><button id="add" class="primary"></button></div>
-<div class="tools"><label><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg><input id="search" type="search" aria-label="Search"></label><select id="filter" aria-label="Status"></select><span id="count"></span></div>
+<div class="tools"><label><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg><input id="search" type="search" aria-label="Search"></label><select id="filter" aria-label="Status"></select><span id="count" role="status"></span></div>
 <div role="alert"></div><div id="board"></div></main>
-<dialog><form><h3></h3><div id="fields"></div><div role="alert"></div><div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog>
+<dialog aria-labelledby="editor-title"><form><h3 id="editor-title"></h3><div id="fields"></div><div role="alert"></div><div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog>
 <script type="module">
 const {app,views,routes,schemas}=/*CONFIG*/null;
 const $=q=>document.querySelector(q)
@@ -130,7 +139,7 @@ function card(row){
  const node=el('span',k==='amount'?money(row[k]):row[k],Array.isArray(schema.fields[k])?'badge':'')
  node.title=cap(k);details.append(node)
  }
- foot.append(button('Edit',()=>editor(row)),button('Delete',async()=>{if(confirm('Delete this record?')){await request(route('remove'),row.id);await refresh()}}))
+ foot.append(button('Edit',()=>editor(row)),button('Delete',async()=>{if(confirm('Delete this record?')){await request(route('remove'),row.id);await refresh()}},'remove'))
  const move=routes.find(r=>view.actions.includes(r.name)&&r.from===row.status)
  if(move)foot.append(button(move.to+' →',async()=>{await request(move,row.id);await refresh()},'move'))
  else if(row.status){const tag=el('span',row.status,'badge');tag.style.marginLeft='auto';foot.append(tag)}
@@ -142,6 +151,7 @@ function draw(){
  $('#board').replaceChildren()
  for(const state of filter.value?[filter.value]:view.badges.length?view.badges:['']){
  const items=selected.filter(r=>!state||state===r.status),col=el('section',''),title=el('h2',state||view.name)
+ col.dataset.lane=view.badges.indexOf(state)
  title.append(el('small',items.length))
  if(schema.fields.amount)title.append(el('span',total(items)))
  col.append(title,...items.map(card))
@@ -158,7 +168,11 @@ async function refresh(){
 }
 async function show(v){
  view=v;schema=schemas.find(s=>s.name===v.model)
- for(const b of $('nav').children)b.className=b.textContent===v.name?'active':''
+ for(const b of $('nav').children){
+   const active=b.textContent===v.name
+   b.classList.toggle('active',active)
+   b.setAttribute('aria-pressed',String(active))
+ }
  $('h1').textContent=v===views[0]?app.title:v.name
  $('#add').textContent='+ New '+v.model.toLowerCase()
  search.placeholder='Search '+v.name.toLowerCase();search.value=''
