@@ -1,6 +1,21 @@
 import { start, config } from "../src/server.mjs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
+const sparseConfig = config({
+  app: {},
+  viewA: { name: "A", badges: [] },
+  viewB: { name: "B", badges: ["x"] },
+  viewC: { name: "C", badges: ["y"] },
+  viewNull: null,
+  viewPrimitive: 1,
+  routeNull: null,
+  routePrimitive: 1,
+  schemaNull: null,
+  schemaPrimitive: 1,
+});
+assert.deepEqual(sparseConfig.views.map((view) => view.name), ["B", "C", "A"]);
+assert.deepEqual(sparseConfig.routes, []);
+assert.deepEqual(sparseConfig.schemas, []);
 export async function contract(dir) {
   const m = await import(resolve(dir, "app.js")),
     server = await start(m, ":memory:");
