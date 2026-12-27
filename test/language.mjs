@@ -1,4 +1,4 @@
-import { lower } from "vibeapp/lower";
+import { lower, validate } from "vibeapp/lower";
 import { prepare, read, check, build } from "../src/tool.mjs";
 import { start, config } from "../src/server.mjs";
 import assert from "node:assert/strict";
@@ -23,6 +23,21 @@ const app = await import(pathToFileURL((await build(r)) + "/app.js"));
 const server = await start(app, ":memory:");
 await server.close();
 assert.ok(!config(app).routes.includes(app.routeLabels));
+const deal = config(app).schemas.find((schema) => schema.name === "Deal");
+const validDeal = { company: "A".repeat(500), owner: "Mina", amount: 0 };
+assert.equal(validate(deal, validDeal), true);
+for (const row of [
+  { ...validDeal, company: "A".repeat(501) },
+  { ...validDeal, owner: " \t" },
+  { ...validDeal, amount: "0" },
+  { ...validDeal, amount: Infinity },
+  { ...validDeal, amount: NaN },
+  { ...validDeal, status: "Lead" },
+  { company: "A", owner: "Mina", price: 0 },
+  { company: "A", amount: 0 },
+]) {
+  assert.equal(validate(deal, row), false);
+}
 // A module supplied directly to start can bypass the source-level seed checks.
 const [seedKey, seed] = Object.entries(app).find(
   ([key, value]) => /^seed\d+$/.test(key) && value.model === "Deal",
