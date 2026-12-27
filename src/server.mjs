@@ -74,8 +74,11 @@ function storage(db, m) {
       ) {
         let n = 0;
         for (const seed of values(m, "seed").filter((s) => s.model === name))
-          for (const row of seed.rows)
+          for (const row of seed.rows) {
+            if (!validate(schema, row, true))
+              throw Error(`Invalid seed for ${name}`);
             add(m.identity.tenant, { ...row, id: "seed-" + ++n });
+          }
       }
     });
     const select = `SELECT ${cols.map(quote)} FROM ${table} WHERE tenant=?`;
@@ -122,9 +125,15 @@ function storage(db, m) {
   return tables;
 }
 export async function start(m, file, port = 0) {
-  const db = new DatabaseSync(file),
-    tables = storage(db, m),
-    sessions = new Map();
+  const db = new DatabaseSync(file);
+  let tables;
+  try {
+    tables = storage(db, m);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+  const sessions = new Map();
   const issue = ({ role, tenant }) => {
     if (!m.app.roles.includes(role) || !tenant) throw Error("Invalid identity");
     const token = randomUUID();

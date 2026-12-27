@@ -2,6 +2,10 @@ import { lower } from "vibeapp/lower";
 import { prepare, read, check, build } from "../src/tool.mjs";
 import { start, config } from "../src/server.mjs";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 const fileName = "optional.app";
 const base = read("examples/crm.app")
@@ -19,6 +23,39 @@ const app = await import(pathToFileURL((await build(r)) + "/app.js"));
 const server = await start(app, ":memory:");
 await server.close();
 assert.ok(!config(app).routes.includes(app.routeLabels));
+// A module supplied directly to start can bypass the source-level seed checks.
+const [seedKey, seed] = Object.entries(app).find(
+  ([key, value]) => /^seed\d+$/.test(key) && value.model === "Deal",
+);
+const dir = mkdtempSync(join(tmpdir(), "vibeapp-seed-"));
+try {
+  const file = join(dir, "app.sqlite");
+  for (const amount of [Infinity, NaN, "100"]) {
+    const rows = [seed.rows[0], { ...seed.rows[1], amount }];
+    const invalid = { ...app, [seedKey]: { ...seed, rows } };
+    await assert.rejects(async () => {
+      const unexpected = await start(invalid, file);
+      await unexpected.close();
+    }, /Invalid seed.*Deal/);
+  }
+  // A failed insert must leave neither partial rows nor an initialization marker.
+  const recovered = await start(app, file);
+  await recovered.close();
+  const db = new DatabaseSync(file);
+  try {
+    assert.deepEqual(
+      db
+        .prepare("SELECT amount FROM Deal ORDER BY rowid")
+        .all()
+        .map((row) => row.amount),
+      seed.rows.map((row) => row.amount),
+    );
+  } finally {
+    db.close();
+  }
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
 for (const [from, to, code] of [
   ["number;", "ref Contact.email;", "VA1004"],
   ['"amount":24500', '"amount":false', "VA1004"],
