@@ -1,6 +1,8 @@
 import { lower } from "vibeapp/lower";
 import { prepare, read, check, build } from "../src/tool.mjs";
+import { start, config } from "../src/server.mjs";
 import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
 const fileName = "optional.app";
 const base = read("examples/crm.app")
   .replace("auth required", "auth optional")
@@ -8,11 +10,15 @@ const base = read("examples/crm.app")
   .replace(" | Denied @ 403", "");
 const source =
   base +
-  "export function model(view: number) { const endpoint = view + 1; return endpoint }\n";
+  "export function model(view: number) { const endpoint = view + 1; return endpoint }\n" +
+  'export const routeLabels = ["a"]\nexport const viewOptions = { name: "Options", compact: true }\nexport const routeInfo = { kind: "helper" }\nexport const schemaMetadata = { name: "Metadata" }\n';
 const r = prepare(fileName, source);
 assert.deepEqual(check(r), []);
 assert.ok(r.code.endsWith(source.slice(base.length)));
-await build(r);
+const app = await import(pathToFileURL((await build(r)) + "/app.js"));
+const server = await start(app, ":memory:");
+await server.close();
+assert.ok(!config(app).routes.includes(app.routeLabels));
 for (const [from, to, code] of [
   ["number;", "ref Contact.email;", "VA1004"],
   ['"amount":24500', '"amount":false', "VA1004"],
@@ -23,3 +29,29 @@ for (const [from, to, code] of [
   assert.equal(result.diagnostics[0]?.code, code);
   assert.equal(result.code, "");
 }
+const slots = (...seeds) =>
+  lower({
+    fileName: "slots.app",
+    source: [
+      'app Desk { title "Desk"; auth optional; roles [editor] }',
+      'auth Preview { tenant demo; role "editor" }',
+      "model Slot { id: brand string; room: string; status: states [Held -> Cancelled] }",
+      'endpoint GET "/slots" as listSlots public () -> Slot[] ! Invalid @ 400 { list }',
+      'endpoint POST "/slots" as createSlot public (body: SlotInput) -> Slot ! Invalid @ 400 | Conflict @ 409 { create }',
+      'endpoint PUT "/slots/:id" as editSlot public (id: SlotId, body: SlotInput) -> Slot ! Invalid @ 400 | Missing @ 404 | Conflict @ 409 { edit }',
+      'endpoint DELETE "/slots/:id" as removeSlot public (id: SlotId) -> Slot ! Invalid @ 400 | Missing @ 404 { remove }',
+      'endpoint PATCH "/slots/:id/cancelled" as cancelSlot public (id: SlotId) -> Slot ! Invalid @ 400 | Missing @ 404 | Conflict @ 409 { move Held -> Cancelled }',
+      "view Slots for Slot { list columns [room, status]; create fields [room]; actions [cancelSlot]; badges [Held, Cancelled]; unique [room] }",
+      ...seeds.map((rows) => "seed { Slot " + JSON.stringify(rows) + " }"),
+    ].join("\n"),
+  }).diagnostics.map((d) => [d.code, d.line]);
+const held = { room: "Cedar", status: "Held" },
+  cancelled = { room: "Cedar", status: "Cancelled" };
+assert.deepEqual(slots([held, cancelled, cancelled]), []);
+assert.deepEqual(slots([held, held]), [["VA1004", 10]]);
+assert.deepEqual(slots([held], [held]), [["VA1004", 11]]);
+for (const comment of [
+  "/* see https://example.com */\n",
+  "/*\n * don't { https://example.com */\n",
+])
+  assert.deepEqual(lower({ source: comment + base, fileName }).diagnostics, []);

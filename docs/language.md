@@ -49,6 +49,8 @@ view Deals for Deal { list columns [company, owner, amount, status]; create fiel
 seed { Deal [{"company":"Linear","owner":"Mina Chen","amount":24500,"status":"Lead"}] }
 ```
 
+Seed rows must respect each unique key across all seed declarations. Cancelled rows are exempt when the model has a Cancelled state.
+
 Each model gets one view. Include every writable field once, list the move handlers, then list all badges in order. For a stateless model use `actions []` and omit badges. Add `; unique [room, date, time]` before the closing brace for a composite uniqueness constraint. Seed arrays are strict JSON, omit ids and include status when present. New databases initialize once. Empty tables stay empty after restart. Schema migrations are outside this preview tool. Use a new database when changing a schema.
 
 ## Repair protocol

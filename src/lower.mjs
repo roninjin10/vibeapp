@@ -394,12 +394,18 @@ export function compile({ source, fileName }) {
       );
     if (unsafe && !s.startsWith("//"))
       bad(8, "Use typed operations and explicit configuration", unsafe[0]);
-    for (const [token] of line.matchAll(
-      /\/\*|\*\/|\/\/.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`]*`|[{}]/g,
+    let rest = line;
+    if (block) {
+      const end = line.indexOf("*/");
+      if (end < 0) return emit(line);
+      block = false;
+      rest = line.slice(end + 2);
+    }
+    for (const [token, closed] of rest.matchAll(
+      /\/\*(?:.*?(\*\/)|.*)|\/\/.*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`[^`]*`|[{}]/g,
     )) {
-      if (token === "/*") block = true;
-      else if (token === "*/") block = false;
-      else if (!block) depth += token === "{" ? 1 : token === "}" ? -1 : 0;
+      if (token.startsWith("/*")) block = !closed;
+      else depth += token === "{" ? 1 : token === "}" ? -1 : 0;
     }
     return emit(line);
   });
@@ -422,6 +428,23 @@ export function compile({ source, fileName }) {
           key + ": ref",
         );
     }
+  }
+  for (const { model, distinct } of views) {
+    if (!distinct.length) continue;
+    const schema = models.get(model),
+      seen = new Set();
+    for (const { rows, i } of seeds.filter((s) => s.model === model))
+      for (const row of rows) {
+        if (
+          (schema.states.includes("Cancelled") &&
+            row?.status === "Cancelled") ||
+          !validate(schema, row, true)
+        )
+          continue;
+        const key = json(distinct.map((k) => row[k]));
+        if (seen.has(key)) fail(i, 4, "Duplicate unique seed values", model);
+        seen.add(key);
+      }
   }
   for (const seed of seeds) {
     const schema = models.get(seed.model);

@@ -199,6 +199,105 @@ try {
       await server.close();
     }
   }
+  const openEditorApp = async (name) => {
+    const app = await import(resolve(".vibeapp", name, "human/out/app.js"));
+    const { views, routes, schemas } = config(app),
+      server = await start(app, ":memory:");
+    const path = (model) =>
+      routes.find((r) => r.model === model && r.kind === "list").path;
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    try {
+      await page.goto(server.url);
+      await page.locator("article").first().waitFor();
+    } catch (error) {
+      await page.close();
+      await server.close();
+      throw error;
+    }
+    return { page, server, path, view: views[0], schemas };
+  };
+  const crm = await openEditorApp("crm");
+  try {
+    const { page, path, view } = crm;
+    let posts = 0;
+    await page.route("**/api" + path(view.model), async (route) => {
+      if (route.request().method() === "POST" && ++posts === 1)
+        return route.fulfill({ status: 409, json: { message: "Try again" } });
+      await route.continue();
+    });
+    await page.locator("#add").click();
+    await page.locator('[name="company"]').fill("Fraction Co");
+    await page.locator('[name="owner"]').fill("Sam Rivera");
+    await page.locator('[name="amount"]').fill("19.99");
+    const submit = page.locator("dialog .primary");
+    await submit.click();
+    await page.getByText("Try again", { exact: true }).waitFor();
+    assert.ok(await submit.isEnabled());
+    assert.equal(posts, 1);
+    await submit.evaluate((button) => {
+      button.click();
+      button.click();
+      document.querySelector("#cancel").click();
+      if (!button.closest("dialog").open) throw Error("Closed during save");
+    });
+    const card = page.locator("article").filter({ hasText: "Fraction Co" });
+    await card.first().waitFor();
+    assert.equal(posts, 2);
+    assert.ok((await card.innerText()).includes("$19.99"));
+    await page.locator("#search").fill("Fraction Co");
+    const total = await page.locator("section h2").first().innerText();
+    assert.ok(total.includes("$19.99"), total);
+  } finally {
+    await crm.page.close();
+    await crm.server.close();
+  }
+  const booking = await openEditorApp("booking");
+  try {
+    const { page, path, view, schemas } = booking;
+    const [target] = schemas.find((s) => s.name === view.model).refs.room;
+    const url = "**/api" + path(target);
+    let seen = 0,
+      release;
+    const held = new Promise((done) => (release = done));
+    await page.route(url, async (route) => {
+      if (!seen++) await held;
+      await route.continue();
+    });
+    const edit = (name, date) =>
+      page
+        .locator("article")
+        .filter({ hasText: name })
+        .filter({ hasText: date })
+        .getByText("Edit")
+        .click();
+    const first = page.waitForRequest(url);
+    await edit("Cedar", "2027-01-12");
+    await first;
+    await edit("Maple", "2027-01-14");
+    await page.locator("dialog[open]").waitFor();
+    const late = page.waitForResponse(url);
+    release();
+    await (await late).finished();
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        ),
+    );
+    assert.equal(
+      await page.locator("#fields [name]").count(),
+      view.fields.length,
+    );
+    assert.equal(
+      await page.locator('[name="date"]').inputValue(),
+      "2027-01-14",
+    );
+    assert.equal(await page.locator('[name="room"]').inputValue(), "Maple");
+  } finally {
+    await booking.page.close();
+    await booking.server.close();
+  }
 } finally {
   await browser.close();
 }

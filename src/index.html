@@ -80,11 +80,11 @@ const el=(tag,text,cls='')=>{const x=document.createElement(tag);x.textContent=t
 const cap=s=>s[0].toUpperCase()+s.slice(1)
 const token=location.hash.slice(1)||sessionStorage.getItem('session')
 sessionStorage.setItem('session',token);history.replaceState(null,'','/')
-const search=$('#search'),filter=$('#filter'),dialog=$('dialog'),form=$('form')
-let view,schema,rows=[],editId
+const search=$('#search'),filter=$('#filter'),dialog=$('dialog'),form=$('form'),save=$('dialog .primary')
+let view,schema,rows=[],editId,opening=0
 document.title=app.title;$('#brand').textContent=app.name
 document.body.style.setProperty('--accent',({Booking:'#08725d',Helpdesk:'#2161bd'})[app.name]||'#5148ca')
-const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0})
+const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',trailingZeroDisplay:'stripIfInteger'})
 const total=a=>money(a.reduce((sum,x)=>sum+x.amount,0))
 const route=kind=>routes.find(r=>r.model===view.model&&r.kind===kind)
 async function request(r,id,body){
@@ -103,13 +103,15 @@ function button(text,fn,cls){
  b.onclick=()=>act(fn);return b
 }
 async function editor(row){
+ const ticket=++opening,options=new Map()
+ for(const [k,[model,field]] of Object.entries(schema.refs||{}))options.set(k,(await request(routes.find(r=>r.model===model&&r.kind==='list'))).map(x=>x[field]))
+ if(ticket!==opening)return
  editId=row?.id
  $('dialog h3').textContent=(row?'Edit ':'New ')+view.model
  $('#fields').replaceChildren()
  $('dialog [role=alert]').textContent=''
  for(const k of view.fields){
- const ref=schema.refs?.[k]
- const type=ref?(await request(routes.find(r=>r.model===ref[0]&&r.kind==='list'))).map(x=>x[ref[1]]):schema.fields[k],label=el('label',cap(k)),input=el(Array.isArray(type)?'select':'input','')
+ const type=options.get(k)||schema.fields[k],label=el('label',cap(k)),input=el(Array.isArray(type)?'select':'input','')
  input.name=k;input.required=true
  if(Array.isArray(type))for(const t of type)input.add(new Option(t,t))
  else if(type==='number'){input.type='number';input.step='any'}
@@ -121,14 +123,20 @@ async function editor(row){
 }
 form.onsubmit=e=>{
  e.preventDefault()
+ if(save.disabled)return
+ save.disabled=true
  act(async()=>{
+ try{
  const body=Object.fromEntries(new FormData(form))
  for(const k of view.fields)if(schema.fields[k]==='number')body[k]=Number(body[k])
  await request(route(editId?'edit':'create'),editId,body)
+ }finally{save.disabled=false}
  dialog.close();await refresh()
  })
 }
-$('#cancel').onclick=()=>dialog.close()
+// A pending write owns this dialog until it settles.
+dialog.oncancel=e=>{if(save.disabled)e.preventDefault()}
+$('#cancel').onclick=()=>{if(!save.disabled)dialog.close()}
 $('#add').onclick=()=>act(()=>editor())
 function card(row){
  const a=el('article',''),head=el('div','','row'),details=el('div','','details'),foot=el('footer','')
@@ -167,7 +175,7 @@ async function refresh(){
  draw()
 }
 async function show(v){
- view=v;schema=schemas.find(s=>s.name===v.model)
+ opening++;view=v;schema=schemas.find(s=>s.name===v.model)
  for(const b of $('nav').children){
    const active=b.textContent===v.name
    b.classList.toggle('active',active)

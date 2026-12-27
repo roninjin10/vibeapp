@@ -20,6 +20,7 @@ const exe =
 function vibe(args, fail = false) {
   const r = spawnSync(exe, args, { encoding: "utf8" });
   if (r.error) throw r.error;
+  if (r.signal) throw Error("vibe terminated by " + r.signal);
   if (r.status && !fail) throw Error(r.stdout + r.stderr);
   return { status: r.status, text: r.stdout + r.stderr, stdout: r.stdout };
 }
@@ -87,11 +88,18 @@ export function emit(file, syntax, out = dirname(file) + "/out") {
   ]);
   return out;
 }
+// Match the compiler's generated binding, including its paired handler name.
+export const isRoute = (key, value) =>
+  key.startsWith("route") &&
+  typeof value?.name === "string" &&
+  key === "route" + value.name &&
+  typeof value.path === "string" &&
+  typeof value.kind === "string";
 export async function trace(out) {
   const m = await import(pathToFileURL(out + "/app.js"));
   const results = [];
   for (const [key, r] of Object.entries(m)) {
-    if (!key.startsWith("route") || !r?.kind) continue;
+    if (!isRoute(key, r)) continue;
     for (const [role, status] of [
       [r.role || "", r.from || ""],
       ["!", r.from || ""],

@@ -12,13 +12,15 @@ import { lower } from "../src/lower.mjs";
 import { format } from "prettier";
 import { encode } from "gpt-tokenizer/encoding/o200k_base";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 const count = (s) => encode(s).length;
 const round = (n) => Math.round(n * 100) / 100;
 const ms = (since) => round(performance.now() - since);
+const asset = (p) => fileURLToPath(new URL("../" + p, import.meta.url));
 const faults = [],
   apps = [];
-const base = read("examples/crm.app");
-assert.deepEqual(check(prepare("examples/crm.app")), []);
+const base = read(asset("examples/crm.app"));
+assert.deepEqual(check(prepare(asset("examples/crm.app"))), []);
 for (const { name, line, from, to, code, column } of JSON.parse(
   read(new URL("./fault-injection/cases.json", import.meta.url)),
 )) {
@@ -40,7 +42,7 @@ for (const { name, line, from, to, code, column } of JSON.parse(
 assert.equal(faults.length, 20);
 console.log("20/20 rejected at expected positions");
 for (const name of ["crm", "helpdesk", "booking"]) {
-  const fileName = "examples/" + name + ".app",
+  const fileName = asset("examples/" + name + ".app"),
     source = read(fileName);
   const r = prepare(fileName);
   const start = performance.now();
@@ -77,10 +79,10 @@ const totals = Object.fromEntries(
 );
 const savings = (a, b) => round(100 * (1 - totals[a] / totals[b]));
 const shared = {
-  server: count(read("src/server.mjs")),
-  browser: count(read("src/index.html")),
+  server: count(read(asset("src/server.mjs"))),
+  browser: count(read(asset("src/index.html"))),
   validator: count(
-    read("src/lower.mjs")
+    read(asset("src/lower.mjs"))
       .split("export function validate")
       .at(-1)
       .replace(/^/, "export function validate"),

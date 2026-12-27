@@ -3,10 +3,16 @@ import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { Effect } from "effect";
 import { validate } from "./lower.mjs";
-import { read, write } from "./tool.mjs";
+import { read, write, isRoute } from "./tool.mjs";
 const values = (m, p) =>
   Object.entries(m)
-    .filter(([k, v]) => k.startsWith(p) && v && typeof v === "object")
+    .filter(([k, v]) => {
+      if (!v || typeof v !== "object") return false;
+      if (p === "seed") return /^seed\d+$/.test(k) && Array.isArray(v.rows);
+      if (p === "route") return isRoute(k, v);
+      if (k !== p + v.name) return false;
+      return p === "view" ? Array.isArray(v.badges) : Array.isArray(v.keys);
+    })
     .map(([, v]) => v);
 export function config(m) {
   return {
