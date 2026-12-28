@@ -36,6 +36,11 @@ for (const { path, ext, bytes } of assets) {
 }
 if (!sources.some(({ text }) => text.trim())) throw new Error(`No JavaScript in ${root}`)
 
+// The server substitutes one application config in the preview script.
+const preview = sources.filter(({ path }) => path === join(root, 'index.html'))
+const markers = preview.flatMap(({ text }) => text.match(/\/\*CONFIG\*\/null/g) ?? [])
+if (markers.length !== 1) throw new Error('Expected exactly one /*CONFIG*/null in the preview script')
+
 // Unique source strings prevent V8 from reusing compilation results between rounds.
 function measure(round) {
 	const inputs = sources.map(({ text }) => `${text}\n// benchmark round ${round}\n`)

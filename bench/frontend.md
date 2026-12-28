@@ -15,6 +15,10 @@ including lazy chunks. Each file is compressed separately at gzip level 6.
 This measures the whole local build. It excludes external requests, images, fonts
 and source maps. The JSON output lists the five largest compressed assets.
 
+Check the inline preview script for the single configuration placeholder
+consumed by src/server.mjs. A template with a missing or duplicate placeholder
+fails before the timing rounds.
+
 V8 constructs unlinked modules for the JavaScript and inline script blocks. One
 warmup precedes five timed rounds with distinct source strings. The median uses
 process CPU time and excludes file reads and gzip. This measures parsing and
