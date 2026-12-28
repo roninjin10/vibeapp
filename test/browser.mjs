@@ -1,3 +1,4 @@
+import { checkListRefresh } from "./list-refresh.mjs";
 import { chromium } from "playwright";
 import { start, config } from "../src/server.mjs";
 import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
@@ -251,6 +252,13 @@ try {
   } finally {
     await crm.page.close();
     await crm.server.close();
+  }
+  const refresh = await openEditorApp("crm");
+  try {
+    await checkListRefresh(refresh.page);
+  } finally {
+    await refresh.page.close();
+    await refresh.server.close();
   }
   const booking = await openEditorApp("booking");
   try {

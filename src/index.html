@@ -81,7 +81,7 @@ const cap=s=>s[0].toUpperCase()+s.slice(1)
 const token=location.hash.slice(1)||sessionStorage.getItem('session')
 sessionStorage.setItem('session',token);history.replaceState(null,'','/')
 const search=$('#search'),filter=$('#filter'),dialog=$('dialog'),form=$('form'),save=$('dialog .primary')
-let view,schema,rows=[],editId,opening=0
+let view,schema,rows=[],editId,opening=0,listing=0
 document.title=app.title;$('#brand').textContent=app.name
 document.body.style.setProperty('--accent',({Booking:'#08725d',Helpdesk:'#2161bd'})[app.name]||'#5148ca')
 const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',trailingZeroDisplay:'stripIfInteger'})
@@ -131,7 +131,7 @@ form.onsubmit=e=>{
  for(const k of view.fields)if(schema.fields[k]==='number')body[k]=Number(body[k])
  await request(route(editId?'edit':'create'),editId,body)
  }finally{save.disabled=false}
- dialog.close();await refresh()
+ dialog.close();await refresh(true)
  })
 }
 // A pending write owns this dialog until it settles.
@@ -147,9 +147,9 @@ function card(row){
  const node=el('span',k==='amount'?money(row[k]):row[k],Array.isArray(schema.fields[k])?'badge':'')
  node.title=cap(k);details.append(node)
  }
- foot.append(button('Edit',()=>editor(row)),button('Delete',async()=>{if(confirm('Delete this record?')){await request(route('remove'),row.id);await refresh()}},'remove'))
+ foot.append(button('Edit',()=>editor(row)),button('Delete',async()=>{if(confirm('Delete this record?')){await request(route('remove'),row.id);await refresh(true)}},'remove'))
  const move=routes.find(r=>view.actions.includes(r.name)&&r.from===row.status)
- if(move)foot.append(button(move.to+' →',async()=>{await request(move,row.id);await refresh()},'move'))
+ if(move)foot.append(button(move.to+' →',async()=>{await request(move,row.id);await refresh(true)},'move'))
  else if(row.status){const tag=el('span',row.status,'badge');tag.style.marginLeft='auto';foot.append(tag)}
  a.append(head,details,foot);return a
 }
@@ -167,9 +167,17 @@ function draw(){
  $('#board').append(col)
  }
 }
-async function refresh(){
- const current=view,data=await request(route('list'))
- if(view!==current)return
+async function refresh(saved=false){
+ const ticket=++listing,error=$('main [role=alert]')
+ let data
+ try{data=await request(route('list'))}
+ catch(e){
+ if(ticket!==listing)return
+ error.replaceChildren((saved?'Changes saved. ':'')+'Could not refresh the list. '+e.message+' ',button('Retry',()=>refresh(saved)))
+ return
+ }
+ if(ticket!==listing)return
+ error.textContent=''
  rows=data
  $('p').textContent=rows.length+' '+view.name.toLowerCase()+(schema.fields.amount?'  ·  '+total(rows)+' total value':view.badges.length?'  ·  '+rows.filter(r=>r.status===view.badges[0]).length+' '+view.badges[0].toLowerCase():'')
  draw()
@@ -186,6 +194,7 @@ async function show(v){
  search.placeholder='Search '+v.name.toLowerCase();search.value=''
  filter.replaceChildren(new Option('All statuses',''),...v.badges.map(s=>new Option(s,s)))
  filter.hidden=!v.badges.length
+ $('p').textContent=''
  rows=[];draw();await refresh()
 }
 for(const v of views)$('nav').append(button(v.name,()=>show(v)))
