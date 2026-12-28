@@ -62,3 +62,12 @@ Build writes the API manifest, HTML bundle, three Vibe representations, JavaScri
 [20 single-edit faults](test/fault-injection/cases.json) are rejected at their expected code, line and column. Sixteen hit the front end and four hit the native compiler. The suite also compares deterministic HTTP transcripts across TypeScript and all three Vibe builds. [Playwright](test/browser.mjs) drives all three previews, asserts persistence after reload and restart, and fails on browser console or page errors.
 
 The closed declarations constrain generated operations. Ordinary Vibe helpers remain executable code. Isolate untrusted specs, protect preview credentials and use production authentication before exposing any app beyond loopback.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A route in an authenticated app needs an access declaration. The compiler reports `VA1001`. [Test](test/docs.test.mjs#L23)
+<!-- tests 449fc1ed1fc77f37f4500713ba03bb0ff2229a009ecec0dcb52eb94714455237 -->
+<!-- /smithers:examples -->
+
+[Refresh this example](https://github.com/smithersai/action/blob/95e3ad4ecaf677af14df86ef0fbb9805ea0f3a03/docs/README.md) after changing the test.

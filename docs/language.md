@@ -71,3 +71,10 @@ Import `lower` from `vibeapp/lower` with `{fileName,source}`. It returns code, d
 ### Scope and trust
 
 The declaration parser is line-oriented. Keep forms at module scope and use human Vibe syntax for helper functions. The tool stages modules under .vibeapp by basename, so use distinct names and package imports. Build and serve execute compiled modules. Review arbitrary Vibe code and imported packages or use an isolated sandbox. The closed endpoint vocabulary prevents direct SQL and unguarded handlers in declarations. Neither the parser nor the benchmark proves safety of arbitrary host code. The server is a development preview with local sessions, without production login, schema migrations or deployment management.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A route in an authenticated app needs an access declaration. The compiler reports `VA1001`. [Test](../test/docs.test.mjs#L23)
+<!-- tests 449fc1ed1fc77f37f4500713ba03bb0ff2229a009ecec0dcb52eb94714455237 -->
+<!-- /smithers:examples -->

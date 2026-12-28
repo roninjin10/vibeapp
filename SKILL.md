@@ -15,3 +15,10 @@ Emit one .app file. Copy examples/crm.app for route shapes. One declaration per 
 6. seed { Task [{"title":"Review","status":"Open"}] }
 
 Use string, number, choice [A, B] or ref Model.uniqueField. No SQL, env, throws or arbitrary endpoint code. Run node bin/vibeapp.mjs check FILE.app. Repair the first JSON diagnostic and repeat. Build verifies both Vibe syntax modes. Serve prints a private local preview link.
+
+## Tested diagnostic
+
+<!-- smithers:examples -->
+- A route in an authenticated app needs an access declaration. The compiler reports `VA1001`. [Test](test/docs.test.mjs#L23)
+<!-- tests 449fc1ed1fc77f37f4500713ba03bb0ff2229a009ecec0dcb52eb94714455237 -->
+<!-- /smithers:examples -->
