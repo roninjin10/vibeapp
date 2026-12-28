@@ -24,3 +24,12 @@ export interface LowerOutput {
   readonly segments: ReadonlyArray<Segment>;
 }
 export function lower(input: LowerInput): LowerOutput;
+export interface ValidationSchema {
+  readonly keys: ReadonlyArray<string>;
+  readonly fields: Readonly<Record<string, string | ReadonlyArray<string>>>;
+}
+export function validate(
+  schema: ValidationSchema,
+  row: unknown,
+  seed?: boolean,
+): boolean;

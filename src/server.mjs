@@ -57,10 +57,21 @@ function storage(db, m) {
     db.exec(
       `CREATE TABLE IF NOT EXISTS ${table} (tenant TEXT NOT NULL, ${cols.map((k) => quote(k) + (fields[k] === "number" ? " REAL" : " TEXT") + " NOT NULL").join(",")}, PRIMARY KEY(tenant,id)${constraints}) STRICT`,
     );
-    if (view.distinct.length)
-      db.exec(
-        `CREATE UNIQUE INDEX IF NOT EXISTS ${quote("unique_" + name)} ON ${table}(tenant,${view.distinct.map(quote)})${states.includes("Cancelled") ? " WHERE status <> 'Cancelled'" : ""}`,
-      );
+    // Keep an unchanged index in place. A failed replacement rolls back with
+    // the rest of initialization, including any seeds.
+    const index = "unique_" + name;
+    const current = db
+      .prepare(
+        "SELECT sql FROM sqlite_schema WHERE type='index' AND name=? AND tbl_name=?",
+      )
+      .get(index, name)?.sql;
+    const desired = view.distinct.length
+      ? `CREATE UNIQUE INDEX ${quote(index)} ON ${table}(tenant,${view.distinct.map(quote)})${states.includes("Cancelled") ? " WHERE status <> 'Cancelled'" : ""}`
+      : undefined;
+    if (current !== desired) {
+      if (current) db.exec(`DROP INDEX ${quote(index)}`);
+      if (desired) db.exec(desired);
+    }
     const insert = () =>
       db.prepare(
         `INSERT INTO ${table}(tenant,${cols.map(quote)}) VALUES (?,${cols.map(() => "?")})`,

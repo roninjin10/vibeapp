@@ -36,9 +36,11 @@ const flags = [
   "--types",
   "node",
 ];
+export const outputDir = (fileName) =>
+  resolve(".vibeapp", basename(fileName, ".app"));
 export function prepare(fileName, source = read(fileName)) {
   const r = compile({ fileName, source });
-  const dir = resolve(".vibeapp", basename(fileName, ".app"));
+  const dir = outputDir(fileName);
   const file = dir + "/human/app.vibe";
   if (!r.diagnostics.length) write(file, r.code);
   return { ...r, fileName, file, dir, source };

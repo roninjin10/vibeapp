@@ -137,20 +137,21 @@ export function compile({ source, fileName }) {
         else if (key === "id") {
           bad(4, "Use id: brand string", part);
           continue;
-        } else if (
-          key === "status" &&
-          /^states \[\w+( -> \w+)+\]$/.test(type)
-        ) {
+        } else if (key === "status") {
+          if (!/^states \[\w+( -> \w+)+\]$/.test(type)) {
+            bad(4, "Use status: states [Open -> Done]", part);
+            continue;
+          }
           states.push(...type.slice(8, -1).split(" -> "));
           if (!unique(states)) bad(5, "Use distinct states", part);
           type = states.map((x) => json(x)).join(" | ");
-        } else if (/^ref [A-Z]\w*\.[a-z]\w*$/.test(type) && key !== "status") {
+        } else if (/^ref [A-Z]\w*\.[a-z]\w*$/.test(type)) {
           refs[key] = type.slice(4).split(".");
           type = "string";
         } else if (/^choice \[\w+(, *\w+)+\]$/.test(type)) {
           fields[key] = names(type.slice(8, -1));
           type = fields[key].map((x) => json(x)).join(" | ");
-        } else if (!["string", "number"].includes(type) || key === "status") {
+        } else if (!["string", "number"].includes(type)) {
           bad(4, "Use string, number, choice or status: states", part);
           continue;
         }

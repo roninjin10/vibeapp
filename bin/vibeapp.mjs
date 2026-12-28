@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { read, prepare, convert, check, build } from "../src/tool.mjs";
+import { read, prepare, convert, check, build, outputDir } from "../src/tool.mjs";
 import { pathToFileURL } from "node:url";
 const [cmd, ...args] = process.argv.slice(2);
 if (cmd === "prompt")
@@ -9,6 +9,16 @@ else {
   const files = args.filter((x) => x.endsWith(".app"));
   if (!["check", "lower", "build", "serve"].includes(cmd) || !files.length)
     throw Error("vibeapp check|lower|build|serve FILE.app … | bench | prompt");
+  const building = ["build", "serve"].includes(cmd);
+  if (building) {
+    const outputs = new Map();
+    for (const file of files) {
+      const dir = outputDir(file);
+      if (outputs.has(dir))
+        throw Error(`Duplicate output directory for ${outputs.get(dir)} and ${file}`);
+      outputs.set(dir, file);
+    }
+  }
   const errors = [];
   for (const file of files) {
     const r = prepare(file);
@@ -21,7 +31,7 @@ else {
       process.stdout.write(
         args.includes("--mode=machine") ? convert(r.file) : r.code,
       );
-    if (["build", "serve"].includes(cmd)) {
+    if (building) {
       const out = await build(r);
       const { bundle, start } = await import("../src/server.mjs");
       const app = await import(pathToFileURL(out + "/app.js"));

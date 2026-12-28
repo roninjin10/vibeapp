@@ -45,6 +45,61 @@ const [seedKey, seed] = Object.entries(app).find(
 const dir = mkdtempSync(join(tmpdir(), "vibeapp-seed-"));
 try {
   const file = join(dir, "app.sqlite");
+  const { views, routes } = config(app);
+  const view = views.find((v) => v.model === "Deal");
+  const create = routes.find((r) => r.model === "Deal" && r.kind === "create");
+  async function checkUnique(distinct, cases) {
+    const preview = await start(
+      {
+        ...app,
+        [seedKey]: { ...seed, rows: [] },
+        ["view" + view.name]: { ...view, distinct },
+      },
+      join(dir, "unique.sqlite"),
+    );
+    try {
+      for (const [company, amount, expected] of cases) {
+        const response = await fetch(preview.base + "/api" + create.path, {
+          method: create.method,
+          headers: { authorization: "Bearer " + preview.url.split("#")[1] },
+          body: JSON.stringify({ company, owner: seed.rows[0].owner, amount }),
+        });
+        assert.equal(response.status, expected, await response.text());
+      }
+    } finally {
+      await preview.close();
+    }
+  }
+  await checkUnique(
+    ["company"],
+    [
+      ["A", 1, 201],
+      ["A", 2, 409],
+    ],
+  );
+  await checkUnique(
+    ["amount"],
+    [
+      ["B", 1, 409],
+      ["A", 2, 201],
+    ],
+  );
+  // The two A rows prevent switching back. The amount constraint must survive.
+  await assert.rejects(
+    checkUnique(["company"], []),
+    /UNIQUE constraint failed/,
+  );
+  const saved = new DatabaseSync(join(dir, "unique.sqlite"));
+  try {
+    const columns = saved.prepare("PRAGMA index_info(unique_Deal)").all();
+    assert.deepEqual(
+      columns.map((col) => col.name),
+      ["tenant", "amount"],
+    );
+  } finally {
+    saved.close();
+  }
+  await checkUnique([], [["B", 1, 201]]);
   for (const amount of [Infinity, NaN, "100"]) {
     const rows = [seed.rows[0], { ...seed.rows[1], amount }];
     const invalid = { ...app, [seedKey]: { ...seed, rows } };
@@ -81,17 +136,32 @@ for (const [from, to, code] of [
   assert.equal(result.diagnostics[0]?.code, code);
   assert.equal(result.code, "");
 }
+const slotModel = (status) => [
+  'app Desk { title "Desk"; auth optional; roles [editor] }',
+  'auth Preview { tenant demo; role "editor" }',
+  `model Slot { id: brand string; room: string; status: ${status} }`,
+  'endpoint GET "/slots" as listSlots public () -> Slot[] ! Invalid @ 400 { list }',
+  'endpoint POST "/slots" as createSlot public (body: SlotInput) -> Slot ! Invalid @ 400 | Conflict @ 409 { create }',
+  'endpoint PUT "/slots/:id" as editSlot public (id: SlotId, body: SlotInput) -> Slot ! Invalid @ 400 | Missing @ 404 | Conflict @ 409 { edit }',
+  'endpoint DELETE "/slots/:id" as removeSlot public (id: SlotId) -> Slot ! Invalid @ 400 | Missing @ 404 { remove }',
+];
+const invalidStatus = lower({
+  fileName: "slots.app",
+  source: [
+    ...slotModel("choice [Open, Done]"),
+    "view Slots for Slot { list columns [room]; create fields [room]; actions [] }",
+  ].join("\n"),
+});
+assert.deepEqual(
+  invalidStatus.diagnostics.map((d) => d.code),
+  ["VA1004"],
+);
+assert.equal(invalidStatus.code, "");
 const slots = (...seeds) =>
   lower({
     fileName: "slots.app",
     source: [
-      'app Desk { title "Desk"; auth optional; roles [editor] }',
-      'auth Preview { tenant demo; role "editor" }',
-      "model Slot { id: brand string; room: string; status: states [Held -> Cancelled] }",
-      'endpoint GET "/slots" as listSlots public () -> Slot[] ! Invalid @ 400 { list }',
-      'endpoint POST "/slots" as createSlot public (body: SlotInput) -> Slot ! Invalid @ 400 | Conflict @ 409 { create }',
-      'endpoint PUT "/slots/:id" as editSlot public (id: SlotId, body: SlotInput) -> Slot ! Invalid @ 400 | Missing @ 404 | Conflict @ 409 { edit }',
-      'endpoint DELETE "/slots/:id" as removeSlot public (id: SlotId) -> Slot ! Invalid @ 400 | Missing @ 404 { remove }',
+      ...slotModel("states [Held -> Cancelled]"),
       'endpoint PATCH "/slots/:id/cancelled" as cancelSlot public (id: SlotId) -> Slot ! Invalid @ 400 | Missing @ 404 | Conflict @ 409 { move Held -> Cancelled }',
       "view Slots for Slot { list columns [room, status]; create fields [room]; actions [cancelSlot]; badges [Held, Cancelled]; unique [room] }",
       ...seeds.map((rows) => "seed { Slot " + JSON.stringify(rows) + " }"),
