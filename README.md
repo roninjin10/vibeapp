@@ -19,6 +19,8 @@ node bin/vibeapp.mjs serve examples/crm.app --port 3000
 
 Open the private loopback link printed by the CLI. Create a deal, edit it, advance it to Qualified and reload. Switch to Contacts to see the second model. The database lives in `.vibeapp/crm/data.sqlite`. A restart issues a fresh preview credential.
 
+Using the keyboard, press Enter on **Edit** to open a card. After you save or advance it, focus returns to **Edit** on that card. If the card disappears from the results, focus moves to **Search**. A rejected save keeps the form open so you can correct the values and try again.
+
 | Spec | What to try | Chromium |
 |---|---|---|
 | [CRM](examples/crm.app) | Filter deals by owner or stage, then advance a sale. Tenant isolation is tested over HTTP. | [Pipeline](docs/evidence/crm.png) |

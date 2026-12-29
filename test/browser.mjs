@@ -1,3 +1,4 @@
+import { checkBoardFocus } from "./board-focus.mjs";
 import { checkListRefresh } from "./list-refresh.mjs";
 import { chromium } from "playwright";
 import { start, config } from "../src/server.mjs";
@@ -235,6 +236,7 @@ try {
     await submit.click();
     await page.getByText("Try again", { exact: true }).waitFor();
     assert.ok(await submit.isEnabled());
+    assert.ok(await submit.evaluate((button) => button === document.activeElement));
     assert.equal(posts, 1);
     await submit.evaluate((button) => {
       button.click();
@@ -255,6 +257,7 @@ try {
   }
   const refresh = await openEditorApp("crm");
   try {
+    await checkBoardFocus(refresh.page);
     await checkListRefresh(refresh.page);
   } finally {
     await refresh.page.close();

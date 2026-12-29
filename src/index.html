@@ -39,7 +39,7 @@ p{margin:0;color:#64718a}
 .tools span{margin-left:auto;color:#58657d;font-size:13px}
 #board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:18px;align-items:start;padding-bottom:36px}
 section{background:#eff2f7;border:1px solid #e8ebf2;border-radius:15px;padding:13px;min-width:0;--tone:#5249bf;--tint:#eeebff}
-section[data-lane="1"]{--tone:#a36000;--tint:#fff2d7}
+section[data-lane="1"]{--tone:#925500;--tint:#fff2d7}
 section[data-lane="2"]{--tone:#087759;--tint:#dcf6ef}
 h2{display:flex;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;gap:9px;font-size:14px;margin:3px 3px 14px}
 h2:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--tone)}
@@ -130,8 +130,12 @@ form.onsubmit=e=>{
  const body=Object.fromEntries(new FormData(form))
  for(const k of view.fields)if(schema.fields[k]==='number')body[k]=Number(body[k])
  await request(route(editId?'edit':'create'),editId,body)
- }finally{save.disabled=false}
- dialog.close();await refresh(true)
+ dialog.close()
+ }finally{
+ save.disabled=false
+ if(dialog.open&&document.activeElement===document.body)save.focus()
+ }
+ await refresh(true)
  })
 }
 // A pending write owns this dialog until it settles.
@@ -140,6 +144,7 @@ $('#cancel').onclick=()=>{if(!save.disabled)dialog.close()}
 $('#add').onclick=()=>act(()=>editor())
 function card(row){
  const a=el('article',''),head=el('div','','row'),details=el('div','','details'),foot=el('footer','')
+ a.id='card-'+row.id
  const [first,...rest]=view.columns.filter(k=>k!=='status')
  const title=String(row[first]??row.id)
  head.append(el('b',title.slice(0,2).toUpperCase(),'icon'),el('h3',title))
@@ -154,6 +159,7 @@ function card(row){
  a.append(head,details,foot);return a
 }
 function draw(){
+ const focused=document.activeElement.closest('article')?.id
  const selected=rows.filter(r=>(!filter.value||filter.value===r.status)&&view.columns.some(k=>String(r[k]).toLowerCase().includes(search.value.toLowerCase())))
  $('#count').textContent=selected.length+' of '+rows.length+' '+view.name.toLowerCase()
  $('#board').replaceChildren()
@@ -166,6 +172,7 @@ function draw(){
  if(!items.length)col.append(el('p','No matching records'))
  $('#board').append(col)
  }
+ if(focused)(document.getElementById(focused)?.querySelector('button')||search).focus()
 }
 async function refresh(saved=false){
  const ticket=++listing,error=$('main [role=alert]')
